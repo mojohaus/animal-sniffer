@@ -25,6 +25,9 @@ package org.codehaus.mojo.animal_sniffer.maven;
  *
  */
 
+import javax.inject.Named;
+import javax.inject.Singleton;
+
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,6 +45,8 @@ import org.codehaus.plexus.configuration.PlexusConfiguration;
  *
  * @author Stephen Connolly
  */
+@Named("JdkToolchain")
+@Singleton
 public class JdkToolchainConverter extends AbstractConfigurationConverter {
     public static final String ROLE = ConfigurationConverter.class.getName();
 
