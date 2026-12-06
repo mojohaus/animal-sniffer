@@ -31,7 +31,7 @@ Basic example
 -------------
 
 In order to check your project against an API signature, you must add the enforcer rule as a dependency to
-the maven-enforcer-plugin and then configure your the maven-enforcer-plugin to run the rule:
+the maven-enforcer-plugin and then configure your the maven-enforcer-plugin to run the rule. The rule needs maven-enforcer-plugin 3.2.1 or later:
 
 ```xml
 <project>
@@ -42,7 +42,7 @@ the maven-enforcer-plugin and then configure your the maven-enforcer-plugin to r
       ...
       <plugin>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>1.0-beta-1</version>
+        <version>3.2.1</version>
         ...
         <dependencies>
             ...
@@ -139,7 +139,7 @@ blocks or their equivalent, you can tell animal-sniffer to ignore the class, e.g
       ...
       <plugin>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>1.0-beta-1</version>
+        <version>3.2.1</version>
         ...
         <dependencies>
             ...
@@ -197,7 +197,7 @@ and `javax.servlet.*` you would use a configuration like:
       ...
       <plugin>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>1.0-beta-1</version>
+        <version>3.2.1</version>
         ...
         <dependencies>
             ...
@@ -340,7 +340,7 @@ default behaviour, e.g.
       ...
       <plugin>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>1.0-beta-1</version>
+        <version>3.2.1</version>
         ...
         <dependencies>
             ...
