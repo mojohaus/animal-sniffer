@@ -25,19 +25,19 @@ package org.codehaus.mojo.animal_sniffer.enforcer;
  *
  */
 
-import org.apache.maven.plugin.logging.Log;
+import org.apache.maven.enforcer.rule.api.EnforcerLogger;
 import org.codehaus.mojo.animal_sniffer.logging.Logger;
 
 /**
- * An animal sniffer logger that delegates to a maven log.
+ * An animal sniffer logger that delegates to the enforcer rule log.
  *
  * @author connollys
  * @since 1.3
  */
 public final class MavenLogger implements Logger {
-    private final Log delegate;
+    private final EnforcerLogger delegate;
 
-    public MavenLogger(Log delegate) {
+    public MavenLogger(EnforcerLogger delegate) {
         this.delegate = delegate;
     }
 
@@ -48,7 +48,7 @@ public final class MavenLogger implements Logger {
 
     @Override
     public void info(String message, Throwable t) {
-        delegate.info(message, t);
+        delegate.info(message + ": " + t);
     }
 
     @Override
@@ -58,7 +58,7 @@ public final class MavenLogger implements Logger {
 
     @Override
     public void debug(String message, Throwable t) {
-        delegate.debug(message, t);
+        delegate.debug(message + ": " + t);
     }
 
     @Override
@@ -68,7 +68,7 @@ public final class MavenLogger implements Logger {
 
     @Override
     public void warn(String message, Throwable t) {
-        delegate.warn(message, t);
+        delegate.warn(message + ": " + t);
     }
 
     @Override
@@ -78,6 +78,6 @@ public final class MavenLogger implements Logger {
 
     @Override
     public void error(String message, Throwable t) {
-        delegate.error(message, t);
+        delegate.error(message + ": " + t);
     }
 }

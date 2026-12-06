@@ -25,6 +25,9 @@ package org.codehaus.mojo.animal_sniffer.enforcer;
  *
  */
 
+import javax.inject.Inject;
+import javax.inject.Named;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -33,13 +36,11 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Random;
 import java.util.Set;
 
 import org.apache.maven.artifact.Artifact;
-import org.apache.maven.enforcer.rule.api.EnforcerRule;
+import org.apache.maven.enforcer.rule.api.AbstractEnforcerRule;
 import org.apache.maven.enforcer.rule.api.EnforcerRuleException;
-import org.apache.maven.enforcer.rule.api.EnforcerRuleHelper;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
 import org.apache.maven.project.MavenProject;
@@ -49,8 +50,6 @@ import org.codehaus.mojo.animal_sniffer.ClassFileVisitor;
 import org.codehaus.mojo.animal_sniffer.ClassListBuilder;
 import org.codehaus.mojo.animal_sniffer.SignatureChecker;
 import org.codehaus.mojo.animal_sniffer.logging.Logger;
-import org.codehaus.plexus.component.configurator.expression.ExpressionEvaluationException;
-import org.codehaus.plexus.component.repository.exception.ComponentLookupException;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
@@ -61,7 +60,8 @@ import org.eclipse.aether.resolution.ArtifactResolutionException;
  * @author connollys
  * @since Sep 4, 2009 2:44:29 PM
  */
-public class CheckSignatureRule implements EnforcerRule {
+@Named("checkSignatureRule")
+public class CheckSignatureRule extends AbstractEnforcerRule {
     /**
      * Signature module to use.
      *
@@ -136,42 +136,46 @@ public class CheckSignatureRule implements EnforcerRule {
      */
     private boolean checkTestClasses;
 
+    private final MavenProject project;
+
+    private final MavenSession session;
+
+    private final RepositorySystem repositorySystem;
+
+    @Inject
+    public CheckSignatureRule(MavenProject project, MavenSession session, RepositorySystem repositorySystem) {
+        this.project = project;
+        this.session = session;
+        this.repositorySystem = repositorySystem;
+    }
+
     @Override
-    public void execute(EnforcerRuleHelper helper) throws EnforcerRuleException {
+    public void execute() throws EnforcerRuleException {
         try {
-            File outputDirectory = new File((String) helper.evaluate("${project.build.outputDirectory}"));
+            File outputDirectory = new File(project.getBuild().getOutputDirectory());
 
-            File testOutputDirectory = new File((String) helper.evaluate("${project.build.testOutputDirectory}"));
-
-            RepositorySystem repositorySystem = helper.getComponent(RepositorySystem.class);
-
-            MavenProject project = (MavenProject) helper.evaluate("${project}");
-
-            MavenSession session = (MavenSession) helper.evaluate("${session}");
+            File testOutputDirectory = new File(project.getBuild().getTestOutputDirectory());
 
             if (signature.getVersion() == null || signature.getVersion().isEmpty()) {
-                helper.getLog()
-                        .debug("Resolving signature " + signature.getGroupId() + ":" + signature.getArtifactId()
-                                + " version from dependencies");
+                getLog().debug("Resolving signature " + signature.getGroupId() + ":" + signature.getArtifactId()
+                        + " version from dependencies");
                 String source = "dependencies";
                 Dependency match = findMatchingDependency(signature, project.getDependencies());
                 if (match == null) {
-                    helper.getLog()
-                            .debug("Resolving signature " + signature.getGroupId() + ":" + signature.getArtifactId()
-                                    + " version from dependencyManagement");
+                    getLog().debug("Resolving signature " + signature.getGroupId() + ":" + signature.getArtifactId()
+                            + " version from dependencyManagement");
                     source = "dependencyManagement";
                     match = findMatchingDependency(
                             signature, project.getDependencyManagement().getDependencies());
                 }
                 if (match != null) {
-                    helper.getLog()
-                            .info("Resolved signature " + signature.getGroupId() + ":" + signature.getArtifactId()
-                                    + " version as " + match.getVersion() + " from " + source);
+                    getLog().info("Resolved signature " + signature.getGroupId() + ":" + signature.getArtifactId()
+                            + " version as " + match.getVersion() + " from " + source);
                     signature.setVersion(match.getVersion());
                 }
             }
 
-            helper.getLog().info("Checking unresolved references to " + signature);
+            getLog().info("Checking unresolved references to " + signature);
 
             ArtifactRequest request =
                     new ArtifactRequest(signature.createArtifact(), project.getRemoteProjectRepositories(), null);
@@ -181,7 +185,7 @@ public class CheckSignatureRule implements EnforcerRule {
                     .getFile();
             // just check code from this module
 
-            MavenLogger logger = new MavenLogger(helper.getLog());
+            MavenLogger logger = new MavenLogger(getLog());
 
             final Set<String> ignoredPackages = buildPackageList(outputDirectory, testOutputDirectory, project, logger);
 
@@ -219,10 +223,6 @@ public class CheckSignatureRule implements EnforcerRule {
             throw new EnforcerRuleException("Failed to check signatures", e);
         } catch (ArtifactResolutionException e) {
             throw new EnforcerRuleException("Failed to obtain signature: " + signature, e);
-        } catch (ComponentLookupException e) {
-            throw new EnforcerRuleException("Unable to lookup a component " + e.getLocalizedMessage(), e);
-        } catch (ExpressionEvaluationException e) {
-            throw new EnforcerRuleException("Unable to lookup an expression " + e.getLocalizedMessage(), e);
         }
     }
 
@@ -326,21 +326,6 @@ public class CheckSignatureRule implements EnforcerRule {
                 v.process(artifact.getFile());
             }
         }
-    }
-
-    @Override
-    public boolean isCacheable() {
-        return false;
-    }
-
-    @Override
-    public boolean isResultValid(EnforcerRule enforcerRule) {
-        return false;
-    }
-
-    @Override
-    public String getCacheId() {
-        return getClass().getName() + new Random().nextLong();
     }
 
     private static String artifactId(Artifact artifact) {

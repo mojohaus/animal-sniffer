@@ -35,7 +35,7 @@ Basic Usage
 ### Checking a project against an API signature
 
 In order to check your project against an API signature, you must add the enforcer rule as a dependency to
-the maven-enforcer-plugin and then configure the maven-enforcer-plugin to run the rule:
+the maven-enforcer-plugin and then configure the maven-enforcer-plugin to run the rule. The rule needs maven-enforcer-plugin 3.2.1 or later:
 
 ```xml
 <project>
@@ -46,7 +46,7 @@ the maven-enforcer-plugin and then configure the maven-enforcer-plugin to run th
       ...
       <plugin>
         <artifactId>maven-enforcer-plugin</artifactId>
-        <version>1.0-beta-1</version>
+        <version>3.2.1</version>
         ...
         <dependencies>
             ...
