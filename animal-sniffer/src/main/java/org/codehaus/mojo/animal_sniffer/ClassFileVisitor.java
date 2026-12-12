@@ -26,7 +26,6 @@ package org.codehaus.mojo.animal_sniffer;
  */
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.FileVisitResult;
@@ -190,7 +189,7 @@ public abstract class ClassFileVisitor {
     }
 
     protected void processClassFile(File file) throws IOException {
-        try (InputStream in = new FileInputStream(file)) {
+        try (InputStream in = Files.newInputStream(file.toPath())) {
             process(file.getPath(), in);
         }
     }

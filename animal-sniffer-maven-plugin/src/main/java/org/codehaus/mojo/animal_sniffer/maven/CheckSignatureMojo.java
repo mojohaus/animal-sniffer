@@ -28,8 +28,10 @@ package org.codehaus.mojo.animal_sniffer.maven;
 import javax.inject.Inject;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -301,7 +303,7 @@ public class CheckSignatureMojo extends AbstractMojo {
                 getLog().debug("No signature errors");
             }
         } catch (IOException e) {
-            throw new MojoExecutionException("Failed to check signatures", e);
+            throw new MojoExecutionException("Failed to check signatures: " + describe(e), e);
         } catch (ArtifactResolutionException e) {
             throw new MojoExecutionException("Failed to obtain signature: " + signature, e);
         }
@@ -322,7 +324,7 @@ public class CheckSignatureMojo extends AbstractMojo {
     private static Map<String, Clazz> loadClasses(File f) throws IOException {
         Map<String, Clazz> classes = CheckSignatureMojo.classes.get(f);
         if (classes == null) {
-            classes = SignatureChecker.loadClasses(new FileInputStream(f));
+            classes = SignatureChecker.loadClasses(Files.newInputStream(f.toPath()));
             CheckSignatureMojo.classes.putIfAbsent(f, classes);
         }
         return classes;
@@ -441,5 +443,15 @@ public class CheckSignatureMojo extends AbstractMojo {
             sourcePathList.add(new File(compileSourceRoot));
         }
         return sourcePathList;
+    }
+
+    private static String describe(IOException e) {
+        if (e instanceof NoSuchFileException) {
+            return "No such file: " + ((NoSuchFileException) e).getFile();
+        }
+        if (e instanceof AccessDeniedException) {
+            return "Access denied: " + ((AccessDeniedException) e).getFile();
+        }
+        return e.getMessage();
     }
 }

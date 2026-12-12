@@ -26,11 +26,11 @@ package org.codehaus.mojo.animal_sniffer.ant;
  */
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Vector;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
@@ -45,13 +45,13 @@ public class BuildSignaturesTask extends Task {
 
     private File destfile;
 
-    private Vector<Path> paths = new Vector<>();
+    private List<Path> paths = new ArrayList<>();
 
-    private Vector<Signature> signatures = new Vector<>();
+    private List<Signature> signatures = new ArrayList<>();
 
-    private Vector<Ignore> includeClasses = new Vector<>();
+    private List<Ignore> includeClasses = new ArrayList<>();
 
-    private Vector<Ignore> excludeClasses = new Vector<>();
+    private List<Ignore> excludeClasses = new ArrayList<>();
 
     public void setDestfile(File dest) {
         this.destfile = dest;
@@ -110,14 +110,16 @@ public class BuildSignaturesTask extends Task {
     public void execute() throws BuildException {
         validate();
         try {
-            Vector<InputStream> inStreams = new Vector<>();
+            List<InputStream> inStreams = new ArrayList<>();
             for (Signature signature : signatures) {
                 log("Importing signatures from " + signature.getSrc());
-                inStreams.add(new FileInputStream(signature.getSrc()));
+                inStreams.add(Files.newInputStream(signature.getSrc().toPath()));
             }
 
             SignatureBuilder builder = new SignatureBuilder(
-                    inStreams.toArray(new InputStream[0]), new FileOutputStream(destfile), new AntLogger(this));
+                    inStreams.toArray(new InputStream[0]),
+                    Files.newOutputStream(destfile.toPath()),
+                    new AntLogger(this));
             for (Ignore tmp : includeClasses) {
                 builder.addInclude(tmp.getClassName());
             }

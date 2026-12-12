@@ -26,13 +26,13 @@ package org.codehaus.mojo.animal_sniffer;
  */
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +68,7 @@ public class SignatureBuilder extends ClassFileVisitor {
 
     public static void main(String[] args) throws IOException {
         SignatureBuilder builder =
-                new SignatureBuilder(new FileOutputStream("signature"), new PrintWriterLogger(System.out));
+                new SignatureBuilder(Files.newOutputStream(Paths.get("signature")), new PrintWriterLogger(System.out));
         if (getJavaVersion() > 8) {
             builder.process(Paths.get(URI.create("jrt:/modules")));
         } else {

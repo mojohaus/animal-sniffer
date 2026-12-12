@@ -26,7 +26,6 @@ package org.codehaus.mojo.animal_sniffer.ant;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectOutputStream;
@@ -63,7 +62,8 @@ class CheckSignatureTaskTest {
     @BeforeEach
     void setUp() throws Exception {
         File signature = newFile("empty.signature");
-        try (ObjectOutputStream out = new ObjectOutputStream(new GZIPOutputStream(new FileOutputStream(signature)))) {
+        try (ObjectOutputStream out =
+                new ObjectOutputStream(new GZIPOutputStream(Files.newOutputStream(signature.toPath())))) {
             out.writeObject(null);
         }
 
@@ -178,7 +178,7 @@ class CheckSignatureTaskTest {
     void classAnnotationInJar() throws Exception {
         File[] files = copyClasses(ClassSuppressed.class);
         File jar = newFile("classes.jar");
-        try (JarOutputStream out = new JarOutputStream(new FileOutputStream(jar))) {
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar.toPath()))) {
             for (File file : files) {
                 out.putNextEntry(new JarEntry(file.getName()));
                 Files.copy(file.toPath(), out);
@@ -349,7 +349,7 @@ class CheckSignatureTaskTest {
     private File jar(String name, File file) throws IOException {
         File jar = newFile(name);
         String packagePath = getClass().getPackage().getName().replace('.', '/');
-        try (JarOutputStream out = new JarOutputStream(new FileOutputStream(jar))) {
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar.toPath()))) {
             out.putNextEntry(new JarEntry(packagePath + "/" + file.getName()));
             Files.copy(file.toPath(), out);
             out.closeEntry();

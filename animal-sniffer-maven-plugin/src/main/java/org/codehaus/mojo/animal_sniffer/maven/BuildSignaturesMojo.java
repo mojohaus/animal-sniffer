@@ -28,13 +28,13 @@ package org.codehaus.mojo.animal_sniffer.maven;
 import javax.inject.Inject;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -364,8 +364,8 @@ public class BuildSignaturesMojo extends AbstractMojo {
         File sigFile = getTargetFile(outputDirectory, signaturesName, classifier, "signature");
         try {
             outputDirectory.mkdirs();
-            SignatureBuilder builder =
-                    new SignatureBuilder(getBaseSignatures(), new FileOutputStream(sigFile), new MavenLogger(getLog()));
+            SignatureBuilder builder = new SignatureBuilder(
+                    getBaseSignatures(), Files.newOutputStream(sigFile.toPath()), new MavenLogger(getLog()));
 
             if (includeClasses != null) {
                 getLog().info("Restricting signatures to include only the following classes:");
@@ -394,7 +394,7 @@ public class BuildSignaturesMojo extends AbstractMojo {
             projectHelper.attachArtifact(project, "signature", classifier, sigFile);
 
         } catch (IOException e) {
-            throw new MojoExecutionException(e.getMessage(), e);
+            throw new MojoExecutionException(describe(e), e);
         }
     }
 
@@ -531,12 +531,12 @@ public class BuildSignaturesMojo extends AbstractMojo {
         }
     }
 
-    private InputStream[] getBaseSignatures() throws FileNotFoundException {
+    private InputStream[] getBaseSignatures() throws IOException {
         List<InputStream> baseSignatures = new ArrayList<>();
         for (Artifact artifact : (Iterable<Artifact>) project.getArtifacts()) {
             if (Objects.equals("signature", artifact.getType())) {
                 getLog().info("Importing sigantures from " + artifact.getFile());
-                baseSignatures.add(new FileInputStream(artifact.getFile()));
+                baseSignatures.add(Files.newInputStream(artifact.getFile().toPath()));
             }
         }
         return baseSignatures.toArray(new InputStream[0]);
@@ -658,5 +658,15 @@ public class BuildSignaturesMojo extends AbstractMojo {
         }
 
         return new File(basedir, finalName + classifier + "." + type);
+    }
+
+    private static String describe(IOException e) {
+        if (e instanceof NoSuchFileException) {
+            return "No such file: " + ((NoSuchFileException) e).getFile();
+        }
+        if (e instanceof AccessDeniedException) {
+            return "Access denied: " + ((AccessDeniedException) e).getFile();
+        }
+        return e.getMessage();
     }
 }

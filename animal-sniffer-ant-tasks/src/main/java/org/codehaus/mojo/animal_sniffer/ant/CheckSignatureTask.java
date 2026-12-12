@@ -26,14 +26,13 @@ package org.codehaus.mojo.animal_sniffer.ant;
  */
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.Vector;
 
 import org.apache.tools.ant.BuildException;
 import org.apache.tools.ant.Project;
@@ -61,11 +60,11 @@ public class CheckSignatureTask extends Task {
 
     private boolean failOnError = true;
 
-    private Vector<Path> paths = new Vector<>();
+    private List<Path> paths = new ArrayList<>();
 
-    private Vector<Ignore> ignores = new Vector<>();
+    private List<Ignore> ignores = new ArrayList<>();
 
-    private Vector<Annotation> annotations = new Vector<>();
+    private List<Annotation> annotations = new ArrayList<>();
 
     public void addPath(Path path) {
         paths.add(path);
@@ -155,8 +154,8 @@ public class CheckSignatureTask extends Task {
                 ignoredPackages.add(ignore.getClassName().replace('.', '/'));
             }
 
-            final SignatureChecker signatureChecker =
-                    new SignatureChecker(new FileInputStream(signature), ignoredPackages, new AntLogger(this));
+            final SignatureChecker signatureChecker = new SignatureChecker(
+                    Files.newInputStream(signature.toPath()), ignoredPackages, new AntLogger(this));
 
             final List<File> tmp = new ArrayList<>();
             if (sourcepath != null) {
