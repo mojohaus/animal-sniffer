@@ -26,11 +26,12 @@ package org.codehaus.mojo.animal_sniffer;
  */
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
 import java.nio.CharBuffer;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -98,7 +99,10 @@ public class SignatureChecker extends ClassFileVisitor {
         ignoredPackages.add("org.jvnet.animal_sniffer.*");
         ignoredPackages.add("org.codehaus.mojo.animal_sniffer.*");
         ignoredPackages.add("org.objectweb.*");
-        new SignatureChecker(new FileInputStream("signature"), ignoredPackages, new PrintWriterLogger(System.out))
+        new SignatureChecker(
+                        Files.newInputStream(Paths.get("signature")),
+                        ignoredPackages,
+                        new PrintWriterLogger(System.out))
                 .process(new File("target/classes"));
     }
 

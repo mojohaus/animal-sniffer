@@ -29,8 +29,10 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -199,7 +201,7 @@ public class CheckSignatureRule extends AbstractEnforcerRule {
             }
 
             final SignatureChecker signatureChecker =
-                    new SignatureChecker(new FileInputStream(signatureFile), ignoredPackages, logger);
+                    new SignatureChecker(Files.newInputStream(signatureFile.toPath()), ignoredPackages, logger);
             signatureChecker.setCheckJars(false); // don't want to descend into jar files that have been copied to
             // the output directory as resources.
 
@@ -220,7 +222,7 @@ public class CheckSignatureRule extends AbstractEnforcerRule {
                         "Signature errors found. Verify them and ignore them with the proper annotation if needed.");
             }
         } catch (IOException e) {
-            throw new EnforcerRuleException("Failed to check signatures", e);
+            throw new EnforcerRuleException("Failed to check signatures: " + describe(e), e);
         } catch (ArtifactResolutionException e) {
             throw new EnforcerRuleException("Failed to obtain signature: " + signature, e);
         }
@@ -345,5 +347,15 @@ public class CheckSignatureRule extends AbstractEnforcerRule {
             sourcePathList.add(new File(compileSourceRoot));
         }
         return sourcePathList;
+    }
+
+    private static String describe(IOException e) {
+        if (e instanceof NoSuchFileException) {
+            return "No such file: " + ((NoSuchFileException) e).getFile();
+        }
+        if (e instanceof AccessDeniedException) {
+            return "Access denied: " + ((AccessDeniedException) e).getFile();
+        }
+        return e.getMessage();
     }
 }
