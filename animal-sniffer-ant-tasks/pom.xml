@@ -37,12 +37,6 @@
   <name>Animal Sniffer Ant Tasks</name>
   <description>Animal Sniffer Ant Tasks.</description>
 
-  <properties>
-    <!-- skip execution of invoker tests for now, as something is seriously botched
-         see https://travis-ci.org/mojohaus/animal-sniffer/jobs/73800007
-    -->
-    <invoker.skip>true</invoker.skip>
-  </properties>
   <dependencies>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -101,18 +95,4 @@
       </plugin>
     </plugins>
   </build>
-
-  <profiles>
-    <profile>
-      <id>run-its</id>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-invoker-plugin</artifactId>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
-  </profiles>
 </project>
