@@ -5,14 +5,14 @@ what the code and the POMs do not make obvious.
 
 ## Modules
 
-|             Module             |                                       Contents                                       |
-|--------------------------------|--------------------------------------------------------------------------------------|
-| `animal-sniffer`               | The signature builder and checker; the only module with unit tests                   |
-| `animal-sniffer-annotations`   | The `@IgnoreJRERequirement` annotation                                               |
-| `animal-sniffer-maven-plugin`  | The Maven goals, with the integration tests in `src/it`                              |
-| `animal-sniffer-enforcer-rule` | The Maven Enforcer rule, with its own integration tests                              |
-| `animal-sniffer-ant-tasks`     | The Ant tasks, with integration tests (the invoker run is skipped in the module POM) |
-| `java-boot-classpath-detector` | Finds the boot class path of a given Java home                                       |
+|             Module             |                              Contents                              |
+|--------------------------------|--------------------------------------------------------------------|
+| `animal-sniffer`               | The signature builder and checker; the only module with unit tests |
+| `animal-sniffer-annotations`   | The `@IgnoreJRERequirement` annotation                             |
+| `animal-sniffer-maven-plugin`  | The Maven goals, with the integration tests in `src/it`            |
+| `animal-sniffer-enforcer-rule` | The Maven Enforcer rule, with its own integration tests            |
+| `animal-sniffer-ant-tasks`     | The Ant tasks                                                      |
+| `java-boot-classpath-detector` | Finds the boot class path of a given Java home                     |
 
 ## Build gates
 
