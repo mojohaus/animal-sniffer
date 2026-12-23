@@ -35,10 +35,13 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.enforcer.rule.api.AbstractEnforcerRule;
@@ -50,9 +53,11 @@ import org.apache.maven.shared.artifact.filter.PatternExcludesArtifactFilter;
 import org.apache.maven.shared.artifact.filter.PatternIncludesArtifactFilter;
 import org.codehaus.mojo.animal_sniffer.ClassFileVisitor;
 import org.codehaus.mojo.animal_sniffer.ClassListBuilder;
+import org.codehaus.mojo.animal_sniffer.Clazz;
 import org.codehaus.mojo.animal_sniffer.SignatureChecker;
 import org.codehaus.mojo.animal_sniffer.logging.Logger;
 import org.eclipse.aether.RepositorySystem;
+import org.eclipse.aether.SessionData;
 import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
 
@@ -64,6 +69,8 @@ import org.eclipse.aether.resolution.ArtifactResolutionException;
  */
 @Named("checkSignatureRule")
 public class CheckSignatureRule extends AbstractEnforcerRule {
+    private static final Object SIGNATURES_KEY = new Object();
+
     /**
      * Signature module to use.
      *
@@ -201,7 +208,7 @@ public class CheckSignatureRule extends AbstractEnforcerRule {
             }
 
             final SignatureChecker signatureChecker =
-                    new SignatureChecker(Files.newInputStream(signatureFile.toPath()), ignoredPackages, logger);
+                    new SignatureChecker(loadClasses(signatureFile), ignoredPackages, logger);
             signatureChecker.setCheckJars(false); // don't want to descend into jar files that have been copied to
             // the output directory as resources.
 
@@ -226,6 +233,26 @@ public class CheckSignatureRule extends AbstractEnforcerRule {
         } catch (ArtifactResolutionException e) {
             throw new EnforcerRuleException("Failed to obtain signature: " + signature, e);
         }
+    }
+
+    /**
+     * Loads the signature once per build. The cache lives in the session, so a Maven daemon does not keep it after
+     * the build, and a signature file rewritten during the build is loaded again.
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Clazz> loadClasses(File signatureFile) throws IOException {
+        SessionData data = session.getRepositorySession().getData();
+        Map<List<Object>, Map<String, Clazz>> cache =
+                (Map<List<Object>, Map<String, Clazz>>) data.computeIfAbsent(SIGNATURES_KEY, ConcurrentHashMap::new);
+        List<Object> key =
+                Arrays.asList(signatureFile.getAbsoluteFile(), signatureFile.lastModified(), signatureFile.length());
+        Map<String, Clazz> classes = cache.get(key);
+        if (classes == null) {
+            classes = Collections.unmodifiableMap(
+                    SignatureChecker.loadClasses(Files.newInputStream(signatureFile.toPath())));
+            cache.put(key, classes);
+        }
+        return classes;
     }
 
     private static Dependency findMatchingDependency(Signature signature, List<Dependency> dependencies) {
