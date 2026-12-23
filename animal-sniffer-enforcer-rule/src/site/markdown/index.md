@@ -35,7 +35,7 @@ different animals, the original project from which this enforcer rule was develo
 
 The Animal Sniffer Enforcer Rule has the following rule.
 
-* `checkSignatureRule` checks a project against an API signature. Since 1.30.0 it requires maven-enforcer-plugin 3.2.1 or later; with an older maven-enforcer-plugin, use animal-sniffer 1.29.2.
+* `checkSignatureRule` checks a project against an API signature. It requires Maven 3.9.0 or later. Since 1.30.0 it requires maven-enforcer-plugin 3.2.1 or later; with an older maven-enforcer-plugin, use animal-sniffer 1.29.2.
 
 ## Usage
 

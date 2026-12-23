@@ -34,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -214,7 +215,7 @@ public class CheckSignatureMojo extends AbstractMojo {
 
     private final RepositorySystem repositorySystem;
 
-    static Map<File, Map<String, Clazz>> classes = new ConcurrentHashMap<>();
+    private static final Object SIGNATURES_KEY = new Object();
 
     @Inject
     public CheckSignatureMojo(RepositorySystem repositorySystem) {
@@ -274,8 +275,8 @@ public class CheckSignatureMojo extends AbstractMojo {
                 }
             }
 
-            final SignatureChecker signatureChecker =
-                    new SignatureChecker(loadClasses(signatureFile), ignoredPackages, new MavenLogger(getLog()));
+            final SignatureChecker signatureChecker = new SignatureChecker(
+                    loadClasses(repositorySystemSession, signatureFile), ignoredPackages, new MavenLogger(getLog()));
             signatureChecker.setCheckJars(false); // don't want to decend into jar files that have been copied to
             // the output directory as resources.
 
@@ -321,11 +322,21 @@ public class CheckSignatureMojo extends AbstractMojo {
         return result.getArtifact().getFile();
     }
 
-    private static Map<String, Clazz> loadClasses(File f) throws IOException {
-        Map<String, Clazz> classes = CheckSignatureMojo.classes.get(f);
+    /**
+     * Loads the signature once per build. The cache lives in the session, so a Maven daemon does not keep it after
+     * the build, and a signature file rewritten during the build is loaded again.
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, Clazz> loadClasses(RepositorySystemSession session, File signatureFile) throws IOException {
+        Map<List<Object>, Map<String, Clazz>> cache = (Map<List<Object>, Map<String, Clazz>>)
+                session.getData().computeIfAbsent(SIGNATURES_KEY, ConcurrentHashMap::new);
+        List<Object> key =
+                Arrays.asList(signatureFile.getAbsoluteFile(), signatureFile.lastModified(), signatureFile.length());
+        Map<String, Clazz> classes = cache.get(key);
         if (classes == null) {
-            classes = SignatureChecker.loadClasses(Files.newInputStream(f.toPath()));
-            CheckSignatureMojo.classes.putIfAbsent(f, classes);
+            classes = Collections.unmodifiableMap(
+                    SignatureChecker.loadClasses(Files.newInputStream(signatureFile.toPath())));
+            cache.put(key, classes);
         }
         return classes;
     }
