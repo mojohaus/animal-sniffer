@@ -248,6 +248,7 @@ public class CheckSignatureRule extends AbstractEnforcerRule {
                 Arrays.asList(signatureFile.getAbsoluteFile(), signatureFile.lastModified(), signatureFile.length());
         Map<String, Clazz> classes = cache.get(key);
         if (classes == null) {
+            getLog().debug("Loading signature " + signatureFile);
             classes = Collections.unmodifiableMap(
                     SignatureChecker.loadClasses(Files.newInputStream(signatureFile.toPath())));
             cache.put(key, classes);

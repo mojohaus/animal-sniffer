@@ -12,7 +12,7 @@ The plugin is in maintenance mode for checking against a JDK version, which the 
 `javac` does ([JEP 247](https://openjdk.org/jeps/247)). Animal Sniffer remains the tool for other
 APIs, such as Android API levels, and for custom signatures.
 
-The plugin requires Maven 3.9.0 or later and Java 8 or later. The
+The plugin and the enforcer rule require Maven 3.9.0 or later and Java 8 or later. The
 [project site](https://www.mojohaus.org/animal-sniffer/) has usage instructions for each module.
 
 Contributor and agent notes are in [AGENTS.md](AGENTS.md).

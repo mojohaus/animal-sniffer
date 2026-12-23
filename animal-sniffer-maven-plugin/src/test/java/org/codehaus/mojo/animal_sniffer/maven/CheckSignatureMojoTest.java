@@ -24,14 +24,26 @@ package org.codehaus.mojo.animal_sniffer.maven;
  * THE SOFTWARE.
  */
 
+import java.io.File;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.zip.GZIPOutputStream;
 
 import org.apache.maven.model.Dependency;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.project.MavenProject;
+import org.codehaus.mojo.animal_sniffer.Clazz;
+import org.eclipse.aether.DefaultRepositorySystemSession;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -93,6 +105,40 @@ class CheckSignatureMojoTest {
         assertEquals(
                 "For artifact {org.codehaus.mojo.signature:java14:signature:}: The version cannot be empty.",
                 e.getMessage());
+    }
+
+    @Test
+    void loadsSignatureOncePerSession(@TempDir Path directory) throws Exception {
+        File signature = writeSignature(directory, "test/First");
+        DefaultRepositorySystemSession session = new DefaultRepositorySystemSession();
+
+        Map<String, Clazz> classes = CheckSignatureMojo.loadClasses(session, signature);
+
+        assertSame(classes, CheckSignatureMojo.loadClasses(session, signature));
+        assertNotSame(classes, CheckSignatureMojo.loadClasses(new DefaultRepositorySystemSession(), signature));
+    }
+
+    @Test
+    void reloadsRewrittenSignature(@TempDir Path directory) throws Exception {
+        DefaultRepositorySystemSession session = new DefaultRepositorySystemSession();
+        CheckSignatureMojo.loadClasses(session, writeSignature(directory, "test/First"));
+
+        File rewritten = writeSignature(directory, "test/First", "test/Second");
+
+        assertEquals(
+                new HashSet<>(Arrays.asList("test/First", "test/Second")),
+                CheckSignatureMojo.loadClasses(session, rewritten).keySet());
+    }
+
+    private static File writeSignature(Path directory, String... classNames) throws IOException {
+        Path file = directory.resolve("test.signature");
+        try (ObjectOutputStream out = new ObjectOutputStream(new GZIPOutputStream(Files.newOutputStream(file)))) {
+            for (String className : classNames) {
+                out.writeObject(new Clazz(className, new HashSet<>(), "java/lang/Object", new String[0]));
+            }
+            out.writeObject(null);
+        }
+        return file.toFile();
     }
 
     private static Dependency dependency(String classifier, String version) {
