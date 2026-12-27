@@ -1,8 +1,5 @@
 # Agent guide for animal-sniffer
 
-This file is for automated agents and human contributors working on this repository. It records
-what the code and the POMs do not make obvious.
-
 ## Modules
 
 |             Module             |                              Contents                              |
@@ -17,10 +14,7 @@ what the code and the POMs do not make obvious.
 ## Build gates
 
 - Main code must use the Java 8 API: mojo-parent sets `maven.compiler.release` to 8.
-- Spotless runs on JDK 17 and later only. It applies the formatting in `process-sources` on a local
-  build and checks it when the `CI` environment variable is set. It formats Java with
-  palantir-java-format and also reformats Markdown, so run `mvn spotless:apply` after editing the
-  README or this file.
+- On JDK 17+, `process-sources` formats Java (palantir-java-format) and Markdown locally and checks them when `CI` is set. Run `mvn spotless:apply` after Markdown edits.
 - The plugin and the enforcer rule compile against the latest Maven 3.9.x (`mavenVersion`). The
   plugin declares a literal `<prerequisites><maven>3.9.0</maven>`; keep the two apart, so raising
   `mavenVersion` does not raise the prerequisite. Building the project itself needs Maven 3.9
@@ -29,6 +23,9 @@ what the code and the POMs do not make obvious.
   Branches in this repository build under the push event.
 
 ## Unit tests
+
+For signature checks, test an API present in the selected signature and one introduced later. Name
+the signature artifact.
 
 - JUnit 5 only, in `animal-sniffer` (`SignatureCheckerTest`). The other modules are tested through
   integration tests.
@@ -51,8 +48,7 @@ what the code and the POMs do not make obvious.
   `-Dinvoker.test` filters the `setup-*` projects too, so list the ones your tests need. `setup-parent`
   is the parent POM of the tests that use it.
 
-- They run in parallel, one per CPU core (`invoker.parallelThreads` 1C), so a test must not depend
-  on another test's output.
+- Keep fixtures independent. Invoker runs one test per core (`invoker.parallelThreads` 1C).
 
 - The forked builds get `JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 -XX:+UseSerialGC`, so every JVM
   prints a `Picked up JAVA_TOOL_OPTIONS` line on stderr.
@@ -68,8 +64,7 @@ what the code and the POMs do not make obvious.
 
 ## Documentation updates
 
-A change that users or contributors can notice ships with the documentation it affects, in the
-same pull request. A refactor with no visible effect needs none.
+Update affected docs in the same PR for user or contributor changes. Internal refactors need no docs.
 
 - A new goal, parameter or default of the plugin: the mojo Javadoc, which becomes the goal page, and
   the goal list in `animal-sniffer-maven-plugin/src/site/markdown/index.md`.
@@ -78,8 +73,8 @@ same pull request. A refactor with no visible effect needs none.
   `<version><!-- latest release --></version>`, and leave the version out of other snippets.
 - A page added, removed or renamed: the menu in that module's `src/site/site.xml`. Never rename a
   published page; its URL is linked from elsewhere.
-- The Maven or Java requirement, or how to build and release: `README.md`.
-- A new convention, build gate or test fixture: this file.
+- Keep requirements, build and release steps in `README.md`.
+- Record new conventions, gates and fixtures here.
 
 Check the result with `mvn site` and open `target/site/index.html`.
 
