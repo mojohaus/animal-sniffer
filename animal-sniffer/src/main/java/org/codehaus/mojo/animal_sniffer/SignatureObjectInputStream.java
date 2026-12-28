@@ -15,8 +15,17 @@ import java.util.Set;
  * by signature files. All other classes are rejected for security reasons.
  */
 public class SignatureObjectInputStream extends ObjectInputStream {
-    private static final Set<String> ALLOWED_CLASS_NAMES =
-            Collections.unmodifiableSet(new HashSet<>(Arrays.asList(Clazz.class.getName(), String[].class.getName())));
+    /**
+     * {@link Clazz} writes a {@link java.util.LinkedHashSet}. Up to 1.23 it wrote the set that the caller passed,
+     * so signature files can also contain the other set types.
+     */
+    private static final Set<String> ALLOWED_CLASS_NAMES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            Clazz.class.getName(),
+            String[].class.getName(),
+            "java.util.HashSet",
+            "java.util.LinkedHashSet",
+            "java.util.Collections$EmptySet",
+            "java.util.Collections$SingletonSet")));
 
     public SignatureObjectInputStream(InputStream in) throws IOException {
         super(in);
@@ -28,32 +37,9 @@ public class SignatureObjectInputStream extends ObjectInputStream {
     protected Class<?> resolveClass(ObjectStreamClass desc) throws IOException, ClassNotFoundException {
         String className = desc.getName();
 
-        if (ALLOWED_CLASS_NAMES.contains(className)) {
-            return super.resolveClass(desc);
+        if (!ALLOWED_CLASS_NAMES.contains(className)) {
+            throw new InvalidClassException(className, "Disallowed class for signature data");
         }
-
-        Class<?> c;
-        try {
-            // Should be safe because default implementation uses `initialize=false`, and this is guaranteed by the
-            // Javadoc
-            c = super.resolveClass(desc);
-        } catch (ClassNotFoundException classNotFoundException) {
-            // To be safe throw InvalidClassException instead because all allowed classes should exist on classpath
-            throw new InvalidClassException(className, "Class not found, probably disallowed class");
-        }
-
-        // Also allow Set classes because Clazz has field of type Set
-        if (isAllowedSetClass(c)) {
-            return c;
-        }
-
-        throw new InvalidClassException(className, "Disallowed class for signature data");
-    }
-
-    /**
-     * Check if the class is an allowed implementation of {@link Set}.
-     */
-    private static boolean isAllowedSetClass(Class<?> c) {
-        return Set.class.isAssignableFrom(c) && c.getName().startsWith("java.util.");
+        return super.resolveClass(desc);
     }
 }
