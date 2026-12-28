@@ -121,23 +121,11 @@ public class SignatureBuilder extends ClassFileVisitor {
         int count = 0;
         for (Map.Entry<String, Clazz> entry : classes.entrySet()) {
             final String className = entry.getKey().replace('/', '.');
-            if (includeClasses != null) {
-                boolean included = false;
-                for (Pattern p : includeClasses) {
-                    included |= p.matcher(className).matches();
-                }
-                if (!included) {
-                    continue;
-                }
+            if (includeClasses != null && !matches(includeClasses, className)) {
+                continue;
             }
-            if (excludeClasses != null) {
-                boolean excluded = false;
-                for (Pattern p : excludeClasses) {
-                    excluded |= p.matcher(className).matches();
-                }
-                if (excluded) {
-                    continue;
-                }
+            if (excludeClasses != null && matches(excludeClasses, className)) {
+                continue;
             }
             count++;
             logger.debug(className);
@@ -150,6 +138,15 @@ public class SignatureBuilder extends ClassFileVisitor {
         if (!foundSome) {
             throw new IOException("No index is written");
         }
+    }
+
+    private static boolean matches(List<Pattern> patterns, String className) {
+        for (Pattern pattern : patterns) {
+            if (pattern.matcher(className).matches()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
