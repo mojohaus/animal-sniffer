@@ -154,7 +154,7 @@ class SignatureCheckerTest {
         } catch (InvalidClassException e) {
             String className = "org.codehaus.mojo.animal_sniffer.SignatureCheckerTest$UnknownClass";
             assertEquals(className, e.classname);
-            assertEquals(className + "; Class not found, probably disallowed class", e.getMessage());
+            assertEquals(className + "; Disallowed class for signature data", e.getMessage());
         }
     }
 
